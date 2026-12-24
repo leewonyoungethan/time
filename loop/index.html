@@ -46,6 +46,10 @@ main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-tem
 #chips{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;min-height:28px}
 .chip{font-size:13px;padding:3px 10px;border-radius:99px;background:#110a19;border:1px solid currentColor}
 .chip b{font-weight:700}
+.chip.last i{font-style:normal;opacity:.55;margin-left:4px;font-size:11px}
+.chip.drop{border-style:dashed;animation:dropP .5s ease-in-out infinite alternate}
+@keyframes dropP{to{opacity:.35}}
+#bUndo.none{opacity:.45}
 #wrap{position:relative;touch-action:none}
 canvas{display:block;width:100%;border-radius:10px;background:#21152f}
 #ctl{margin-top:10px}#btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -115,7 +119,7 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
       <div id="stick"><i></i></div>
       <div id="btns">
         <button id="bRew" class="main">지금 되감기<kbd>Enter</kbd></button>
-        <button id="bUndo">분신 지우기<kbd>Z</kbd></button>
+        <button id="bUndo" title="가장 최근 분신 하나만 지웁니다. 나머지 분신은 그대로예요."><span id="undoT">분신 지우기</span><kbd>Z</kbd></button>
         <button id="bRetry">루프 다시<kbd>R</kbd></button>
         <button id="bReset">처음부터<kbd>X</kbd></button>
       </div>
@@ -160,7 +164,7 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
         <dt>WASD·방향키</dt><dd>이동 (누르면 시간이 흐르기 시작)</dd>
         <dt>Space</dt><dd>제자리에서 시간 시작</dd>
         <dt>Enter</dt><dd>지금 되감기</dd>
-        <dt>Z</dt><dd>마지막 분신 지우기</dd>
+        <dt>Z · Ctrl+Z</dt><dd>가장 최근 분신만 지우기 (나머지는 그대로)</dd>
         <dt>R / X</dt><dd>이번 루프 다시 / 처음부터</dd>
         <dt>M</dt><dd>음악 켜기/끄기</dd>
       </dl>
@@ -268,7 +272,7 @@ const LEVELS=[
        "#.......#..........#",
        "#.......#..........#",
        "####################"],guards:[]},
- {name:"열쇠와 발판",par:3,hint:"왼쪽 방 열쇠는 노란 문 너머에 있어요. 발판을 지킬 나, 오른쪽 열쇠로 출구 쪽 문을 열 나, 그리고 보석을 가져갈 나.",
+ {name:"열쇠와 발판",par:3,coach:[{t:"1번 나: 오른쪽 방 노란 발판에서 기다리면 노란 문이 열려요",at:[18,2]},{t:"2번 나: 오른쪽 열쇠를 들고 아래 출구 쪽 금고 문을 여세요",at:[16,4]},{t:"3번 나: 노란 문 너머 열쇠 → 보석 방 문 → 보석 → 출구",at:[2,1]},{t:"꼬였나요? Z로 가장 최근 분신만 지우고 그 차례만 다시 하세요"}],hint:"왼쪽 방 열쇠는 노란 문 너머에 있어요. 발판을 지킬 나, 오른쪽 열쇠로 출구 쪽 문을 열 나, 그리고 보석을 가져갈 나.",
   map:["####################",
        "#.k....#.....#.....#",
        "#......A..S.......a#",
@@ -681,6 +685,7 @@ const T=600, DT=1/60, SPEED=4.5, R=0.3, BEAM=5*Math.PI/180, MAXE=8;
 const $=id=>document.getElementById(id);
 const cv=$("cv"), cx=cv.getContext("2d");
 
+let undoHover=false, overTip=-1, zTips=0;try{zTips=+(localStorage.getItem("loop10ztip")||0)}catch(e){}
 let lv=0, L, echoes=[], run, mode="play", rec=[], recPath=[], rewind=null, caughtT=0, toast="", toastT=0;
 let best={},set={sfx:true,bgm:true};
 try{best=JSON.parse(localStorage.getItem("loop10best")||"{}")}catch(e){}
@@ -868,7 +873,9 @@ function step(){
 }
 function endLoop(){
   if(echoes.length>=MAXE){say("분신은 최대 "+MAXE+"명이에요. Z로 지우고 다시 해 보세요.");}
-  else echoes.push({inputs:rec.slice(),path:recPath.slice()});
+  else{echoes.push({inputs:rec.slice(),path:recPath.slice()});const n=echoes.length;
+    if(n+1>L.def.par&&overTip!==lv){overTip=lv;say(`목표 ${L.def.par}명을 넘었어요. 꼬였다면 Z로 ${n}번만 지우고 그 차례만 다시!`)}
+    else if(zTips<3){zTips++;try{localStorage.setItem("loop10ztip",zTips)}catch(e){}say(`${n}번 분신 저장 · 마음에 안 들면 Z로 이 분신만 지울 수 있어요`)}}
   mode="rewind";rewind={i:run.hist.length-1,sp:Math.max(1,run.hist.length/42)};
   sfx(900,.7,"sawtooth",.025,120);noiseHit(.8,4000,250,.05,2);kick(.18);snap();
 }
@@ -912,11 +919,12 @@ function act(a){
   if(mode==="win"&&a!=="reset"&&a!=="undo")return;
   $("over").classList.remove("on");
   if(a==="rew"){if(mode==="play"&&run.started)endLoop()}
-  else if(a==="undo"){if(echoes.length){echoes.pop();say("분신 "+(echoes.length+1)+"번을 지웠어요")}newRun();snap()}
+  else if(a==="undo"){if(echoes.length){echoes.pop();const n=echoes.length+1;say(n>1?`${n}번 분신만 지웠어요 · ${n>2?"1~"+(n-1):"1"}번은 그대로예요`:"1번 분신을 지웠어요");overTip=-1}newRun();snap()}
   else if(a==="retry"){newRun()}
   else if(a==="reset"){echoes=[];newRun();snap()}
 }
-$("bRew").onclick=()=>act("rew");$("bUndo").onclick=()=>act("undo");$("bRetry").onclick=()=>act("retry");$("bReset").onclick=()=>act("reset");
+$("bRew").onclick=()=>act("rew");$("bUndo").onclick=()=>act("undo");
+for(const[ev,v]of[["pointerenter",true],["pointerleave",false],["focus",true],["blur",false]])$("bUndo").addEventListener(ev,()=>undoHover=v);$("bRetry").onclick=()=>act("retry");$("bReset").onclick=()=>act("reset");
 $("bNext").onclick=()=>load(lv+1);$("bAgain").onclick=()=>{$("over").classList.remove("on");echoes=[];newRun();snap()};
 const st=$("stick"),knob=st.firstElementChild;let sid=null;
 function stickMove(e){
@@ -1295,6 +1303,9 @@ function draw(now){
     if(co.at&&(!run.started||run.tick<240)){const p=.5+.5*Math.sin(t*5);circle(co.at[0]+.5,co.at[1]+.5,.55+.15*p);cx.strokeStyle=`rgba(255,204,77,${.5+.5*p})`;cx.lineWidth=3;cx.stroke()}
     banner(co.t,"#ffcc4d",H-ts*.9);
   }
+  if(undoHover&&echoes.length&&run.selves[echoes.length-1]){const s=run.selves[echoes.length-1],p=.5+.5*Math.sin(t*8);
+    circle(s.x,s.y,.62+.08*p);cx.setLineDash([ts*.18,ts*.12]);cx.strokeStyle=`rgba(255,255,255,${.55+.4*p})`;cx.lineWidth=2.5;cx.stroke();cx.setLineDash([]);
+    cx.fillStyle="#fff";cx.font=`700 ${Math.round(ts*.36)}px system-ui,sans-serif`;cx.fillText("지울 분신",s.x*ts,(s.y-.9)*ts)}
   if(mode==="caught")banner(run.selves.at(-1).how==="laser"?"지지직! 이 나는 빛을 막는 분신으로 남습니다":"발각! 이 나는 미끼 분신으로 남습니다","#ff4d6d");
   if(mode==="rewind"){
     cx.fillStyle="rgba(95,243,230,.12)";cx.fillRect(0,0,W,H);
@@ -1313,6 +1324,8 @@ function hud(){
   $("clock").textContent=(mode==="rewind"?((rewind.i/60)).toFixed(1):left.toFixed(1));
   $("bar").firstElementChild.style.transform=`scaleX(${mode==="rewind"?rewind.i/T:left/10})`;
   $("count").textContent=`지금의 나 = ${echoes.length+1}번째 · 목표 ${L.def.par}명`;
+  const nE=echoes.length,ut=nE?`↶ ${nE}번만 지우기`:"분신 없음";
+  if($("undoT").textContent!==ut)$("undoT").textContent=ut;$("bUndo").classList.toggle("none",!nE);
   const S=run.selves,gs=new Set(run.guards.map(g=>g.lock));
   $("chips").innerHTML=echoes.map((e,i)=>{
     const s=S[i];let st="이동";
@@ -1322,7 +1335,8 @@ function hud(){
     else if(L.plates.some(p=>Math.floor(s.x)===p.c&&Math.floor(s.y)===p.r))st="발판";
     else if(run.tick>=e.inputs.length&&run.started)st="대기";
     if(s.desync)st+=" · 기록 이탈";
-    return `<span class="chip" style="color:${COL[i%8]}"><b>${i+1}</b> ${st}</span>`}).join("")||`<span class="chip" style="color:var(--mute)">아직 분신이 없어요</span>`;
+    const lastC=i===echoes.length-1;
+    return `<span class="chip${lastC?" last"+(undoHover?" drop":""):""}" style="color:${COL[i%8]}"><b>${i+1}</b> ${st}${lastC?"<i>"+(coarse?"↶":"↶Z")+"</i>":""}</span>`}).join("")||`<span class="chip" style="color:var(--mute)">아직 분신이 없어요</span>`;
 }
 
 /* ---------- loop ---------- */
