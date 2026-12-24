@@ -34,8 +34,9 @@
 경비에게 붙잡힌 나는 시선을 묶어 두는 미끼로, 레이저에 맞은 나는 빛을 가로막는 벽으로 남습니다.
 발판 위에서 멈춘 나는 끝까지 문을 열어 둡니다. 모든 루프가 다음 루프의 동료가 됩니다.
 
-◆ 36개의 손으로 만든 퍼즐
-발판과 문, 열쇠와 자물쇠, 몸으로 막는 레이저, 시선을 고정하는 경비, 순찰하는 경비까지.
+◆ 42개의 손으로 만든 퍼즐
+발판과 문, 열쇠와 자물쇠, 몸으로 막는 레이저, 시선을 고정하는 경비, 순찰하는 경비,
+서로 밀어내는 단단한 몸, 경비의 시간을 멈추는 모래시계 칸까지.
 쉬운 단계부터 다섯 명의 내가 모든 것을 맞춰야 하는 마지막 금고까지, 하나씩 배워 가며 풉니다.
 
 ◆ 적은 인원으로 도전하기
@@ -57,7 +58,7 @@
 ## 출시 노트 (첫 버전)
 
 ```
-「10초 전의 나」 첫 출시! 36개 단계와 함께 과거의 나와 협동해 보세요.
+「10초 전의 나」 첫 출시! 42개 단계와 함께 과거의 나와 협동해 보세요.
 ```
 
 ## 앱 콘텐츠 설문 답변 가이드
@@ -95,8 +96,8 @@ Echo 1 holds the pressure plate. Echo 2 lures the guard's gaze. You slip past an
 ◆ Every failure becomes a teammate
 Caught by a guard? You stay as a decoy that holds its gaze. Zapped by a laser? Your body blocks the beam.
 
-◆ 36 handcrafted puzzles
-Plates and doors, keys and locks, lasers, watching guards and patrols — all the way to a five-echo heist.
+◆ 42 handcrafted puzzles
+Plates and doors, keys and locks, lasers, watching guards, patrols, solid bodies you can shove and hourglass tiles that freeze the guards — all the way to a five-echo heist.
 
 ◆ Features
 · 10-second loops, simple joystick controls
